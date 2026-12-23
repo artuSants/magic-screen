@@ -1,0 +1,50 @@
+name: Publicar release
+
+# Quando a versao no Program.cs muda e chega na main, compila o
+# EscreverNaTela.exe no Windows e publica a release correspondente.
+# O app instalado detecta a release nova e se atualiza sozinho.
+on:
+  push:
+    branches: [main]
+    paths:
+      - Program.cs
+      - .github/workflows/release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compilar e publicar release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /nologo /codepage:65001 /target:winexe /platform:anycpu /out:EscreverNaTela.exe /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll Program.cs
+          if ($LASTEXITCODE -ne 0) { throw "A compilacao falhou." }
+
+          $match = Select-String -Path Program.cs -Pattern 'Version = "([0-9]+\.[0-9]+\.[0-9]+)"' | Select-Object -First 1
+          if (-not $match) { throw "Nao encontrei a versao no Program.cs." }
+          $version = $match.Matches[0].Groups[1].Value
+          $tag = "v$version"
+          Write-Host "Versao detectada: $tag"
+
+          gh release view $tag --repo $env:GITHUB_REPOSITORY 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release $tag ja existe, nada a fazer."
+            exit 0
+          }
+
+          $notes = "Escrever na Tela $tag. Baixe o EscreverNaTela.exe e abra - nas proximas versoes o app se atualiza sozinho. Veja o CHANGELOG.md para as novidades."
+          gh release create $tag EscreverNaTela.exe --repo $env:GITHUB_REPOSITORY --title "$tag - Escrever na Tela" --notes $notes
+          if ($LASTEXITCODE -ne 0) { throw "Falha ao criar a release $tag." }
+          Write-Host "Release $tag publicada com EscreverNaTela.exe."
