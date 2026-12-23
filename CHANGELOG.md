@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.2 — 2026-12-22
+
+- **Atualização automática**: ao abrir, o app verifica a release mais nova no GitHub (`artuSants/magic-screen`); havendo versão nova, pergunta e, confirmando, baixa o `EscreverNaTela.exe`, se substitui e reabre atualizado. Botão **🔄 Atualizações** na janela principal para verificar na mão.
+- GitHub Actions (`.github/workflows/release.yml`): quando a versão no `Program.cs` muda na `main`, compila o executável no Windows e publica a release automaticamente.
+
 ## v1.1 — 2026-12-22
 
 - Barra de ferramentas do modo desenho sempre por cima da camada transparente: os botões recebem clique normalmente.
