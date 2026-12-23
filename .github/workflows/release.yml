@@ -29,7 +29,10 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $false
 
           $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-          & $csc /nologo /codepage:65001 /target:winexe /platform:anycpu /out:EscreverNaTela.exe /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll Program.cs
+          $cscArgs = @('/nologo','/codepage:65001','/target:winexe','/platform:anycpu','/out:EscreverNaTela.exe','/reference:System.dll','/reference:System.Core.dll','/reference:System.Drawing.dll','/reference:System.Windows.Forms.dll')
+          if (Test-Path app.ico) { $cscArgs += '/win32icon:app.ico' }
+          $cscArgs += 'Program.cs'
+          & $csc @cscArgs
           if ($LASTEXITCODE -ne 0) { throw "A compilacao falhou." }
 
           $match = Select-String -Path Program.cs -Pattern 'Version = "([0-9]+\.[0-9]+\.[0-9]+)"' | Select-Object -First 1
