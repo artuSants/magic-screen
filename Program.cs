@@ -1,4 +1,4 @@
-// Escrever na Tela v1.3
+// Magic Screen v1.4 (antes Escrever na Tela)
 // Ferramenta de captura estilo Windows, com desenho livre por cima da tela.
 // Codigo compativel com o csc.exe que ja vem no Windows (.NET Framework 4.x).
 // Compilar: ver compilar-e-abrir.bat
@@ -11,11 +11,12 @@ using System.Drawing.Imaging;
 using System.IO;
 using System.Net;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace EscreverNaTela
+namespace MagicScreen
 {
     internal static class Program
     {
@@ -1035,7 +1036,7 @@ namespace EscreverNaTela
 
     internal static class AppInfo
     {
-        public const string Version = "1.3.1";
+        public const string Version = "1.4.0";
         public const string Repo = "artuSants/magic-screen";
     }
 
@@ -1047,7 +1048,11 @@ namespace EscreverNaTela
 
         public static void Check(Form owner, Label status, bool manual)
         {
-            if (checking) return;
+            if (checking)
+            {
+                if (manual && status != null) status.Text = "Já estou verificando atualizações...";
+                return;
+            }
             checking = true;
             if (manual && status != null) status.Text = "Verificando atualizações...";
             Thread thread = new Thread(new ThreadStart(delegate
@@ -1059,7 +1064,7 @@ namespace EscreverNaTela
                 {
                     using (WebClient client = new WebClient())
                     {
-                        client.Headers.Add("User-Agent", "EscreverNaTela/" + AppInfo.Version);
+                        client.Headers.Add("User-Agent", "MagicScreen/" + AppInfo.Version);
                         client.Headers.Add("Accept", "application/vnd.github+json");
                         string json = client.DownloadString(
                             "https://api.github.com/repos/" + AppInfo.Repo + "/releases/latest");
@@ -1140,11 +1145,19 @@ namespace EscreverNaTela
                 {
                     using (WebClient client = new WebClient())
                     {
-                        client.Headers.Add("User-Agent", "EscreverNaTela/" + AppInfo.Version);
+                        client.Headers.Add("User-Agent", "MagicScreen/" + AppInfo.Version);
                         client.DownloadFile(downloadUrl, tempExe);
                     }
                     if (!File.Exists(tempExe) || new FileInfo(tempExe).Length < 10000)
                         error = "O arquivo baixado veio incompleto.";
+                    else
+                    {
+                        using (FileStream fs = File.OpenRead(tempExe))
+                        {
+                            if (fs.ReadByte() != 'M' || fs.ReadByte() != 'Z')
+                                error = "O arquivo baixado não é um executável válido.";
+                        }
+                    }
                 }
                 catch (Exception ex) { error = ex.Message; }
                 if (owner == null || owner.IsDisposed) return;
@@ -1159,7 +1172,13 @@ namespace EscreverNaTela
                                 "Atualização", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                             return;
                         }
-                        StartUpdater(tempExe);
+                        try { StartUpdater(tempExe); }
+                        catch (Exception ex)
+                        {
+                            if (status != null) status.Text = "A atualização falhou: " + ex.Message;
+                            MessageBox.Show(owner, "Não consegui iniciar a atualização.\r\n\r\n" + ex.Message,
+                                "Atualização", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        }
                     }));
                 }
                 catch { }
@@ -1172,28 +1191,39 @@ namespace EscreverNaTela
         {
             string currentExe = Application.ExecutablePath;
             string batPath = Path.Combine(Path.GetTempPath(), "magic-screen-atualizar.bat");
+            string logPath = Path.Combine(Path.GetTempPath(), "magic-screen-update.log");
             string[] lines = new string[]
             {
                 "@echo off",
+                "title Magic Screen - atualizando",
+                "echo Atualizando o Magic Screen, um instante...",
+                "echo [%date% %time%] atualizador iniciado > \"" + logPath + "\"",
                 "set /a tentativas=0",
                 ":esperar",
-                "timeout /t 1 /nobreak >nul",
-                "copy /y \"" + tempExe + "\" \"" + currentExe + "\" >nul 2>nul",
+                "ping -n 2 127.0.0.1 >nul",
+                "copy /y \"" + tempExe + "\" \"" + currentExe + "\" >nul 2>>\"" + logPath + "\"",
                 "if not errorlevel 1 goto pronto",
                 "set /a tentativas+=1",
-                "if %tentativas% GEQ 30 exit",
+                "echo tentativa %tentativas% falhou >> \"" + logPath + "\"",
+                "if %tentativas% GEQ 60 goto falhou",
                 "goto esperar",
+                ":falhou",
+                "echo [%date% %time%] nao consegui substituir o exe >> \"" + logPath + "\"",
+                "echo Nao consegui atualizar automaticamente. Baixe a versao nova no GitHub:",
+                "echo https://github.com/artuSants/magic-screen/releases/latest",
+                "pause",
+                "exit",
                 ":pronto",
+                "echo [%date% %time%] exe substituido, reabrindo >> \"" + logPath + "\"",
                 "start \"\" \"" + currentExe + "\"",
                 "del \"" + tempExe + "\" >nul 2>nul",
                 "del \"%~f0\" >nul 2>nul"
             };
-            File.WriteAllText(batPath, string.Join("\r\n", lines));
+            File.WriteAllText(batPath, string.Join("\r\n", lines), Encoding.Default);
             ProcessStartInfo info = new ProcessStartInfo(batPath);
-            info.WindowStyle = ProcessWindowStyle.Hidden;
-            info.CreateNoWindow = true;
+            info.WindowStyle = ProcessWindowStyle.Minimized;
             Process.Start(info);
-            Application.Exit();
+            Environment.Exit(0);
         }
     }
 
@@ -1214,7 +1244,7 @@ namespace EscreverNaTela
 
         public MainForm()
         {
-            Text = "Escrever na Tela v" + AppInfo.Version;
+            Text = "Magic Screen v" + AppInfo.Version;
             AppIcon.Apply(this);
             Width = 560;
             Height = 448;
@@ -1225,7 +1255,7 @@ namespace EscreverNaTela
             Font = new Font("Segoe UI", 10f);
             KeyPreview = true;
 
-            Label title = Theme.MakeLabel("✏ Escrever na Tela", 20f, Theme.Text, true);
+            Label title = Theme.MakeLabel("✨ Magic Screen", 20f, Theme.Text, true);
             title.Location = new Point(22, 16);
             Controls.Add(title);
 
@@ -1588,7 +1618,7 @@ namespace EscreverNaTela
         {
             Rectangle working = Screen.PrimaryScreen.WorkingArea;
             toolbarForm = new Form();
-            toolbarForm.Text = "Ferramentas — Escrever na Tela";
+            toolbarForm.Text = "Ferramentas — Magic Screen";
             AppIcon.Apply(toolbarForm);
             toolbarForm.FormBorderStyle = FormBorderStyle.FixedToolWindow;
             toolbarForm.TopMost = true;
@@ -1968,7 +1998,7 @@ namespace EscreverNaTela
             state.Items.AddRange(items);
             controller = new DrawingController(state);
 
-            Text = "Editor — Escrever na Tela";
+            Text = "Editor — Magic Screen";
             AppIcon.Apply(this);
             Width = 1180;
             Height = 800;

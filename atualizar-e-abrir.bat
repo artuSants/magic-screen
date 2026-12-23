@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title Escrever na Tela - atualizar e abrir
+title Magic Screen - atualizar e abrir
 cd /d "%~dp0"
 
 where git >nul 2>nul
