@@ -1,14 +1,17 @@
-// Escrever na Tela v1.1
+// Escrever na Tela v1.2
 // Ferramenta de captura estilo Windows, com desenho livre por cima da tela.
 // Codigo compativel com o csc.exe que ja vem no Windows (.NET Framework 4.x).
 // Compilar: ver compilar-e-abrir.bat
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
+using System.Net;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -23,6 +26,8 @@ namespace EscreverNaTela
         private static void Main()
         {
             try { SetProcessDPIAware(); } catch { }
+            // GitHub exige TLS 1.2+; o padrao antigo do .NET Framework pode falhar.
+            try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch { }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new MainForm());
@@ -547,6 +552,170 @@ namespace EscreverNaTela
         }
     }
 
+    internal static class AppInfo
+    {
+        public const string Version = "1.2.0";
+        public const string Repo = "artuSants/magic-screen";
+    }
+
+    // Atualizacao automatica: consulta a release mais nova no GitHub, baixa o
+    // EscreverNaTela.exe dela, substitui o executavel atual e reabre o app.
+    internal static class UpdateChecker
+    {
+        private static bool checking;
+
+        public static void Check(Form owner, Label status, bool manual)
+        {
+            if (checking) return;
+            checking = true;
+            if (manual && status != null) status.Text = "Verificando atualizações...";
+            Thread thread = new Thread(new ThreadStart(delegate
+            {
+                string latestTag = null;
+                string downloadUrl = null;
+                string error = null;
+                try
+                {
+                    using (WebClient client = new WebClient())
+                    {
+                        client.Headers.Add("User-Agent", "EscreverNaTela/" + AppInfo.Version);
+                        client.Headers.Add("Accept", "application/vnd.github+json");
+                        string json = client.DownloadString(
+                            "https://api.github.com/repos/" + AppInfo.Repo + "/releases/latest");
+                        Match tag = Regex.Match(json, "\"tag_name\"\\s*:\\s*\"([^\"]+)\"");
+                        if (tag.Success) latestTag = tag.Groups[1].Value;
+                        foreach (Match m in Regex.Matches(json, "\"browser_download_url\"\\s*:\\s*\"([^\"]+)\""))
+                        {
+                            string url = m.Groups[1].Value;
+                            if (url.EndsWith("/EscreverNaTela.exe", StringComparison.OrdinalIgnoreCase)
+                                && url.StartsWith("https://github.com/" + AppInfo.Repo + "/releases/",
+                                    StringComparison.OrdinalIgnoreCase))
+                                downloadUrl = url;
+                        }
+                    }
+                }
+                catch (Exception ex) { error = ex.Message; }
+                checking = false;
+                if (owner == null || owner.IsDisposed) return;
+                try
+                {
+                    owner.BeginInvoke(new MethodInvoker(delegate
+                    {
+                        HandleResult(owner, status, manual, latestTag, downloadUrl, error);
+                    }));
+                }
+                catch { }
+            }));
+            thread.IsBackground = true;
+            thread.Start();
+        }
+
+        private static void HandleResult(Form owner, Label status, bool manual,
+            string latestTag, string downloadUrl, string error)
+        {
+            if (error != null || latestTag == null)
+            {
+                if (manual && status != null)
+                    status.Text = "Não consegui verificar atualizações agora (sem internet ou sem release publicada).";
+                return;
+            }
+            Version current, latest;
+            if (!Version.TryParse(AppInfo.Version, out current)
+                || !Version.TryParse(latestTag.TrimStart('v', 'V'), out latest))
+                return;
+            if (latest <= current)
+            {
+                if (manual && status != null)
+                    status.Text = "Você já está na versão mais nova (v" + AppInfo.Version + ").";
+                return;
+            }
+            if (downloadUrl == null)
+            {
+                if (status != null)
+                    status.Text = "Nova versão " + latestTag + " disponível, mas sem o arquivo do app na release.";
+                return;
+            }
+            DialogResult answer = MessageBox.Show(owner,
+                "Nova versão " + latestTag + " disponível (você está na v" + AppInfo.Version + ").\r\n\r\n"
+                + "Atualizar agora? O app baixa a versão nova, se substitui e reabre sozinho.",
+                "Atualização disponível", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+            if (answer != DialogResult.Yes)
+            {
+                if (status != null)
+                    status.Text = "Nova versão " + latestTag + " disponível. Atualize pelo botão 🔄 quando quiser.";
+                return;
+            }
+            DownloadAndRestart(owner, status, downloadUrl);
+        }
+
+        private static void DownloadAndRestart(Form owner, Label status, string downloadUrl)
+        {
+            if (status != null) status.Text = "Baixando a atualização...";
+            string tempExe = Path.Combine(Path.GetTempPath(), "magic-screen-novo.exe");
+            Thread thread = new Thread(new ThreadStart(delegate
+            {
+                string error = null;
+                try
+                {
+                    using (WebClient client = new WebClient())
+                    {
+                        client.Headers.Add("User-Agent", "EscreverNaTela/" + AppInfo.Version);
+                        client.DownloadFile(downloadUrl, tempExe);
+                    }
+                    if (!File.Exists(tempExe) || new FileInfo(tempExe).Length < 10000)
+                        error = "O arquivo baixado veio incompleto.";
+                }
+                catch (Exception ex) { error = ex.Message; }
+                if (owner == null || owner.IsDisposed) return;
+                try
+                {
+                    owner.BeginInvoke(new MethodInvoker(delegate
+                    {
+                        if (error != null)
+                        {
+                            if (status != null) status.Text = "A atualização falhou: " + error;
+                            MessageBox.Show(owner, "Não consegui baixar a atualização.\r\n\r\n" + error,
+                                "Atualização", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            return;
+                        }
+                        StartUpdater(tempExe);
+                    }));
+                }
+                catch { }
+            }));
+            thread.IsBackground = true;
+            thread.Start();
+        }
+
+        private static void StartUpdater(string tempExe)
+        {
+            string currentExe = Application.ExecutablePath;
+            string batPath = Path.Combine(Path.GetTempPath(), "magic-screen-atualizar.bat");
+            string[] lines = new string[]
+            {
+                "@echo off",
+                "set /a tentativas=0",
+                ":esperar",
+                "timeout /t 1 /nobreak >nul",
+                "copy /y \"" + tempExe + "\" \"" + currentExe + "\" >nul 2>nul",
+                "if not errorlevel 1 goto pronto",
+                "set /a tentativas+=1",
+                "if %tentativas% GEQ 30 exit",
+                "goto esperar",
+                ":pronto",
+                "start \"\" \"" + currentExe + "\"",
+                "del \"" + tempExe + "\" >nul 2>nul",
+                "del \"%~f0\" >nul 2>nul"
+            };
+            File.WriteAllText(batPath, string.Join("\r\n", lines));
+            ProcessStartInfo info = new ProcessStartInfo(batPath);
+            info.WindowStyle = ProcessWindowStyle.Hidden;
+            info.CreateNoWindow = true;
+            Process.Start(info);
+            Application.Exit();
+        }
+    }
+
     internal sealed class MainForm : Form
     {
         private OverlayForm overlay;
@@ -564,9 +733,9 @@ namespace EscreverNaTela
 
         public MainForm()
         {
-            Text = "Escrever na Tela";
+            Text = "Escrever na Tela v" + AppInfo.Version;
             Width = 560;
-            Height = 430;
+            Height = 448;
             MinimumSize = new Size(520, 400);
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Theme.Bg;
@@ -588,7 +757,7 @@ namespace EscreverNaTela
 
             FlowLayoutPanel panel = new FlowLayoutPanel();
             panel.Location = new Point(18, 104);
-            panel.Size = new Size(520, 190);
+            panel.Size = new Size(520, 212);
             panel.WrapContents = true;
             Controls.Add(panel);
 
@@ -597,12 +766,16 @@ namespace EscreverNaTela
             panel.Controls.Add(BigButton("🖥 Tela inteira", "print completo", delegate { CaptureFull(); }));
             panel.Controls.Add(BigButton("📋 Colar imagem", "Ctrl+V", delegate { PasteImage(); }));
             panel.Controls.Add(BigButton("📂 Abrir imagem", "editar arquivo", delegate { OpenImage(); }));
+            panel.Controls.Add(BigButton("🔄 Atualizações", "versão " + AppInfo.Version, delegate
+            {
+                UpdateChecker.Check(this, statusLabel, true);
+            }));
 
             statusLabel = Theme.MakeLabel(
                 "Atalhos globais: Ctrl+Shift+D desenhar · Ctrl+Shift+S capturar área · Ctrl+Shift+T clicar através dos desenhos.",
                 9.5f, Theme.Muted, false);
             statusLabel.AutoSize = false;
-            statusLabel.Location = new Point(24, 312);
+            statusLabel.Location = new Point(24, 326);
             statusLabel.Size = new Size(500, 52);
             Controls.Add(statusLabel);
 
@@ -618,6 +791,8 @@ namespace EscreverNaTela
                 bool ok3 = RegisterHotKey(Handle, 3, MOD_CONTROL | MOD_SHIFT, (uint)Keys.T);
                 if (!ok1 || !ok2 || !ok3)
                     statusLabel.Text = "Algum atalho global já está em uso por outro programa. Os botões acima funcionam normalmente.";
+                // Verifica atualizacao em segundo plano; so avisa se houver versao nova.
+                UpdateChecker.Check(this, statusLabel, false);
             };
             FormClosed += delegate
             {

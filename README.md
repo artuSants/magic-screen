@@ -1,4 +1,4 @@
-# ✏️ Escrever na Tela (v1.1)
+# ✏️ Escrever na Tela (v1.2)
 
 Ferramenta de captura estilo Windows, com o diferencial de **desenhar/escrever por cima da tela ao vivo**.
 
@@ -18,7 +18,11 @@ Ferramenta de captura estilo Windows, com o diferencial de **desenhar/escrever p
 
 ## Como atualizar
 
-Dê dois cliques em **`atualizar-e-abrir.bat`**: ele faz `git pull` da versão mais nova, recompila e já abre o app atualizado. (Precisa do Git instalado e da pasta clonada pelo Git.)
+**Automático:** ao abrir, o app verifica sozinho se saiu uma versão nova nas releases do GitHub. Se saiu, ele pergunta se quer atualizar — confirmando, baixa o `EscreverNaTela.exe` novo, se substitui e reabre já atualizado. Também dá pra verificar na mão pelo botão **🔄 Atualizações** da janela principal.
+
+Cada versão nova que chega na branch `main` é compilada e publicada como release automaticamente pelo GitHub Actions (`.github/workflows/release.yml`).
+
+Jeito manual (pra quem clonou o código): dê dois cliques em **`atualizar-e-abrir.bat`** — ele faz `git pull`, recompila e abre o app atualizado.
 
 ## O que dá pra fazer
 
