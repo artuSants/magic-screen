@@ -47,7 +47,7 @@ jobs:
             exit 0
           }
 
-          $notes = "Escrever na Tela $tag. Baixe o EscreverNaTela.exe e abra - nas proximas versoes o app se atualiza sozinho. Veja o CHANGELOG.md para as novidades."
-          gh release create $tag EscreverNaTela.exe --repo $env:GITHUB_REPOSITORY --title "$tag - Escrever na Tela" --notes $notes
+          $notes = "Magic Screen $tag. Baixe o EscreverNaTela.exe e abra - nas proximas versoes o app se atualiza sozinho. Veja o CHANGELOG.md para as novidades."
+          gh release create $tag EscreverNaTela.exe --repo $env:GITHUB_REPOSITORY --title "$tag - Magic Screen" --notes $notes
           if ($LASTEXITCODE -ne 0) { throw "Falha ao criar a release $tag." }
           Write-Host "Release $tag publicada com EscreverNaTela.exe."
