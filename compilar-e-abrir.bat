@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title Escrever na Tela - compilar e abrir
+title Magic Screen - compilar e abrir
 cd /d "%~dp0"
 
 set "CSC=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe"

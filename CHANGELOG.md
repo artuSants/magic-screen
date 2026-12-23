@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.4.0 — 2026-12-22
+
+- **O app agora se chama Magic Screen** (antes Escrever na Tela): janela, editor, barra de ferramentas, README e descrição do repositório renomeados. O arquivo continua `EscreverNaTela.exe` por compatibilidade com a atualização automática das versões anteriores.
+- Atualizador mais robusto: espera com `ping` (o `timeout` falha em janela oculta), até 60 tentativas de substituição, registro em `%TEMP%\magic-screen-update.log`, conferência do arquivo baixado e fechamento garantido do processo antes de trocar o executável.
+
 ## v1.3.1 — 2026-12-22
 
 - O ícone novo agora também vai no arquivo `EscreverNaTela.exe` (Explorer, área de trabalho e atalhos), compilado com o `app.ico` do repositório.
