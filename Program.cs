@@ -1035,7 +1035,7 @@ namespace EscreverNaTela
 
     internal static class AppInfo
     {
-        public const string Version = "1.3.0";
+        public const string Version = "1.3.1";
         public const string Repo = "artuSants/magic-screen";
     }
 

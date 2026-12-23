@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="magic-screen-icon.png" alt="Ícone do Escrever na Tela" width="160">
+</p>
+
 # ✏️ Escrever na Tela (v1.3)
 
 Ferramenta de captura estilo Windows, com o diferencial de **desenhar/escrever por cima da tela ao vivo**.

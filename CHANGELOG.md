@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.3.1 — 2026-12-22
+
+- O ícone novo agora também vai no arquivo `EscreverNaTela.exe` (Explorer, área de trabalho e atalhos), compilado com o `app.ico` do repositório.
+- README ganhou o ícone do app no topo.
+
 ## v1.3.0 — 2026-12-22
 
 - **Ícone novo do app**: caneta dourada desenhando um coração de faíscas sobre azul-marinho, embutido no programa (janela, barra de tarefas e Alt+Tab) e em `app.ico` para o executável.
