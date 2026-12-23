@@ -14,7 +14,9 @@ if not exist "%CSC%" (
 )
 
 echo Compilando EscreverNaTela.exe ...
-"%CSC%" /nologo /codepage:65001 /target:winexe /platform:anycpu /out:EscreverNaTela.exe /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll Program.cs
+set "ICONFLAG="
+if exist app.ico set "ICONFLAG=/win32icon:app.ico"
+"%CSC%" /nologo /codepage:65001 /target:winexe /platform:anycpu %ICONFLAG% /out:EscreverNaTela.exe /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll Program.cs
 
 if errorlevel 1 (
   echo.
