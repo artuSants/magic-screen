@@ -1,6 +1,10 @@
 # Changelog
 
-## v1.2 — 2026-12-22
+## v1.3.0 — 2026-12-22
+
+- **Ícone novo do app**: caneta dourada desenhando um coração de faíscas sobre azul-marinho, embutido no programa (janela, barra de tarefas e Alt+Tab) e em `app.ico` para o executável.
+
+## v1.2.0 — 2026-12-22
 
 - **Atualização automática**: ao abrir, o app verifica a release mais nova no GitHub (`artuSants/magic-screen`); havendo versão nova, pergunta e, confirmando, baixa o `EscreverNaTela.exe`, se substitui e reabre atualizado. Botão **🔄 Atualizações** na janela principal para verificar na mão.
 - GitHub Actions (`.github/workflows/release.yml`): quando a versão no `Program.cs` muda na `main`, compila o executável no Windows e publica a release automaticamente.

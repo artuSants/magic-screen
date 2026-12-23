@@ -1,4 +1,4 @@
-# ✏️ Escrever na Tela (v1.2)
+# ✏️ Escrever na Tela (v1.3)
 
 Ferramenta de captura estilo Windows, com o diferencial de **desenhar/escrever por cima da tela ao vivo**.
 
