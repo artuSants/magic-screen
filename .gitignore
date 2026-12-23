@@ -1,0 +1,13 @@
+# Executavel gerado localmente pelo compilar-e-abrir.bat
+EscreverNaTela.exe
+*.exe
+*.pdb
+
+# Pastas de compilacao/verificacao
+check/
+bin/
+obj/
+
+# Arquivos do Visual Studio / usuario
+*.user
+.vs/
